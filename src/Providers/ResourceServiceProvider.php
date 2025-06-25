@@ -8,6 +8,7 @@ use Sabbir\ResponseBuilder\Contracts\ResourceServiceInterface;
 use Sabbir\ResponseBuilder\Http\Helpers\ExceptionHandlerHelper;
 use Illuminate\Foundation\Exceptions\Handler as Exceptions;
 use Throwable;
+
 class ResourceServiceProvider extends ServiceProvider
 {
     public function register()
@@ -30,13 +31,9 @@ class ResourceServiceProvider extends ServiceProvider
             __DIR__ . '/../Config/responsebuilder.php' => config_path('responsebuilder.php'),
         ], 'config');
 
-        // Register exception handler
-        $this->app->booted(function () {
-            $this->app->call(function (Exceptions $exceptions) {
-                $exceptions->renderable(function (Throwable $ex, $request) {
-                    return ExceptionHandlerHelper::render($request, $ex);
-                });
-            });
+        // THIS is the key change — directly register renderable on Laravel's exception handler
+        app('Illuminate\Contracts\Debug\ExceptionHandler')->renderable(function (Throwable $ex, $request) {
+            return ExceptionHandlerHelper::render($request, $ex);
         });
     }
 }
