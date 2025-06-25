@@ -6,7 +6,6 @@ use Illuminate\Support\ServiceProvider;
 use Sabbir\ResponseBuilder\Services\ResourceService;
 use Sabbir\ResponseBuilder\Contracts\ResourceServiceInterface;
 use Sabbir\ResponseBuilder\Http\Helpers\ExceptionHandlerHelper;
-use Illuminate\Foundation\Exceptions\Handler as Exceptions;
 use Throwable;
 
 class ResourceServiceProvider extends ServiceProvider
