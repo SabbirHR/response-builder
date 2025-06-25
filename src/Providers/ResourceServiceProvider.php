@@ -20,6 +20,9 @@ class ResourceServiceProvider extends ServiceProvider
 
         // Bind the ResourceServiceInterface to ResourceService
         $this->app->bind(ResourceServiceInterface::class, ResourceService::class);
+
+        // ✅ Bind the facade accessor alias ('responsebuilder')
+        $this->app->bind('responsebuilder', fn () => new ResourceService());
     }
 
     public function boot()

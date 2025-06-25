@@ -8,6 +8,6 @@ class ResponseBuilder extends Facade
 {
     protected static function getFacadeAccessor()
     {
-        return \Sabbir\ResponseBuilder\Services\ResourceService::class;
+        return 'responsebuilder';
     }
 }
