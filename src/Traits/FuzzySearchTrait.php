@@ -20,16 +20,16 @@ trait FuzzySearchTrait
                     $concat = collect($column)
                         ->map(fn($field) => "IFNULL($field, '')")
                         ->implode(", ' ', ");
-                    $q->orWhereRaw("CONCAT($concat) LIKE ?", [$searchTerm]);
+                    $q->orWhereRaw("LOWER(CONCAT($concat)) LIKE ?", [$searchTerm]);
                     return;
                 }
 
                 str_contains($column, '.')
                     ? $q->orWhereHas(explode('.', $column, 2)[0], function ($qr) use ($column, $searchTerm) {
                         [, $field] = explode('.', $column, 2);
-                        $qr->where($field, 'LIKE', $searchTerm);
+                        $qr->whereRaw("LOWER($field) LIKE ?", [$searchTerm]);
                     })
-                    : $q->orWhere($column, 'LIKE', $searchTerm);
+                    : $q->orWhereRaw("LOWER($column) LIKE ?", [$searchTerm]);
             });
         });
 
