@@ -1,21 +1,28 @@
 {
-    "name": "sabbir/response-builder",
-    "description": "A Laravel package for API Resource CRUD Controller Service",
-    "type": "library",
-    "license": "MIT",
-    "autoload": {
-        "psr-4": {
-            "Sabbir\\ResponseBuilder\\": "src/"
-        }
-    },
-    "authors": [
-        {
-            "name": "SabbirHR",
-            "email": "sabbirhossen860@gmail.com"
-        }
-    ],
-    "require": {
-        "spatie/laravel-query-builder": "^6.3",
-        "marcin-orlowski/laravel-api-response-builder": "^12.0"
+  "name": "sabbir/response-builder",
+  "description": "A Laravel package for API Resource CRUD Controller Service",
+  "type": "library",
+  "license": "MIT",
+  "autoload": {
+    "psr-4": {
+      "Sabbir\\ResponseBuilder\\": "src/"
     }
+  },
+  "authors": [
+    {
+      "name": "SabbirHR",
+      "email": "sabbirhossen860@gmail.com"
+    }
+  ],
+  "require": {
+    "spatie/laravel-query-builder": "^6.3",
+    "marcin-orlowski/laravel-api-response-builder": "^12.0"
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Sabbir\\ResponseBuilder\\Providers\\ResourceServiceProvider"
+      ]
+    }
+  }
 }
