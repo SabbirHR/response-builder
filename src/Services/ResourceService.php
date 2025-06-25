@@ -2,32 +2,144 @@
 
 namespace Sabbir\ResponseBuilder\Services;
 
+use Illuminate\Support\Facades\Schema;
+use Spatie\QueryBuilder\QueryBuilder;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Sabbir\ResponseBuilder\Constants\ApiCodes;
+use Sabbir\ResponseBuilder\Traits\ResponseHelperTrait;
+use Sabbir\ResponseBuilder\Traits\FuzzySearchTrait;
 use Sabbir\ResponseBuilder\Contracts\ResourceServiceInterface;
 
 class ResourceService implements ResourceServiceInterface
 {
-    public function index()
+    use ResponseHelperTrait, FuzzySearchTrait;
+
+    protected $request;
+    protected $model;
+    protected $table_name;
+
+    // For fluent setters
+    protected ?int $customResponseCode = null;
+    protected ?string $customMessage = null;
+
+    /**
+     * Fluent setter: set request & model
+     */
+    public function setValue($request, $model): self
     {
-        return ['message' => 'Index from ResourceService'];
+        $this->request = $request;
+        $this->model = $model;
+        $this->table_name = $model->getTable();
+        return $this;
     }
 
-    public function show($id)
+    /**
+     * Fluent setter: set custom message
+     */
+    public function message(string $message): self
     {
-        return ['message' => "Show item $id"];
+        $this->customMessage = $message;
+        return $this;
     }
 
-    public function store(array $data)
+    /**
+     * Fluent setter: set custom HTTP response code
+     */
+    public function responseCode(int $code): self
     {
-        return ['message' => 'Stored', 'data' => $data];
+        $this->customResponseCode = $code;
+        return $this;
     }
 
-    public function update($id, array $data)
+    /**
+     * Index method - supports parameters OR fluent properties
+     */
+    public function index($message = null, $object = null)
     {
-        return ['message' => "Updated item $id", 'data' => $data];
+        $columns = Schema::getColumnListing($this->table_name);
+
+        $query = QueryBuilder::for($object ?? $this->model::class)
+            ->select("{$this->table_name}.*")
+            ->allowedFields($this->model->allowedFields ?? $columns)
+            ->allowedFilters($this->model->allowedFilters ?? $columns)
+            ->allowedSorts($this->model->allowedSorts ?? $columns)
+            ->allowedIncludes($this->model->allowedIncludes ?? []);
+
+        if ($this->request->filled('search')) {
+            $query = $this->applyFuzzySearch($query, $this->request->input('search'));
+        }
+
+        $perPage = $this->request->per_page == -1
+            ? $this->model->count()
+            : ($this->request->per_page ?? 10);
+
+        $data = $query->paginate($perPage);
+
+        return $this->successResponse(
+            $data,
+            ApiCodes::OK,
+            $message ?? $this->customMessage ?? ucfirst($this->table_name) . ' list retrieved successfully'
+        );
     }
 
-    public function destroy($id)
+    /**
+     * Store method - supports parameters OR fluent properties
+     */
+    public function store(array $data = [], $message = null, $moreData = null)
     {
-        return ['message' => "Deleted item $id"];
+        $record = $moreData ?? $this->model::create($data ?: $this->request->toArray());
+
+        return $this->successResponse(
+            $record,
+            ApiCodes::CREATED,
+            $message ?? $this->customMessage ?? ucfirst($this->table_name) . ' stored successfully',
+            $this->customResponseCode ?? HttpResponse::HTTP_CREATED
+        );
     }
+
+    /**
+     * Show method - supports parameters OR fluent properties
+     */
+    public function show($message = null, $data = null)
+    {
+        return $this->successResponse(
+            $data,
+            ApiCodes::OK,
+            $message ?? $this->customMessage ?? ucfirst($this->table_name) . ' item retrieved successfully',
+            $this->customResponseCode ?? HttpResponse::HTTP_OK
+        );
+    }
+
+    /**
+     * Update method - supports parameters OR fluent properties
+     */
+    public function update(array $requestData = [], $data = null, $message = null, $moreData = null)
+    {
+        $data->update($moreData ?? ($requestData ?: $this->request->toArray()));
+        return $this->successResponse(
+            $data->fresh(),
+            ApiCodes::OK,
+            $message ?? $this->customMessage ?? ucfirst($this->table_name) . ' updated successfully',
+            $this->customResponseCode ?? HttpResponse::HTTP_OK
+        );
+    }
+
+    /**
+     * Destroy method - supports parameters OR fluent properties
+     */
+    public function destroy($data = null, $message = null)
+    {
+        $data?->delete();
+
+        return $this->successResponse(
+            null,
+            ApiCodes::OK,
+            $message ?? $this->customMessage ?? ucfirst($this->table_name) . ' deleted successfully',
+            $this->customResponseCode ?? HttpResponse::HTTP_OK
+        );
+    }
+
+    // Optional placeholders if you want to implement these later
+    public function create() {}
+    public function edit() {}
 }
