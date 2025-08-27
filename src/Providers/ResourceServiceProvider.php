@@ -6,36 +6,46 @@ use Illuminate\Support\ServiceProvider;
 use Sabbir\ResponseBuilder\Services\ResourceService;
 use Sabbir\ResponseBuilder\Contracts\ResourceServiceInterface;
 use Sabbir\ResponseBuilder\Http\Helpers\ExceptionHandlerHelper;
+use Illuminate\Contracts\Debug\ExceptionHandler as ExceptionHandlerContract;
 use Throwable;
 
 class ResourceServiceProvider extends ServiceProvider
 {
-    public function register()
+    public function register(): void
     {
-        // Merge the Resourceservice.php config
+        // Merge package configuration
         $this->mergeConfigFrom(__DIR__ . '/../Config/Resourceservice.php', 'resourcebuilder');
-
-        // Merge the responsebuilder.php config
         $this->mergeConfigFrom(__DIR__ . '/../Config/responsebuilder.php', 'responsebuilder');
 
-        // Bind the ResourceServiceInterface to ResourceService
+        // Bind ResourceServiceInterface to ResourceService
         $this->app->bind(ResourceServiceInterface::class, ResourceService::class);
 
-        // ✅ Bind the facade accessor alias ('responsebuilder')
-        $this->app->bind('responsebuilder', fn () => new ResourceService());
+        // Bind the facade accessor alias ('responsebuilder')
+        $this->app->bind('responsebuilder', function () {
+            return new class {
+                public function __call($name, $arguments)
+                {
+                    return \MarcinOrlowski\ResponseBuilder\ResponseBuilder::$name(...$arguments);
+                }
+            };
+        });
     }
 
-    public function boot()
+    public function boot(): void
     {
-        // Publish both config files
+        // Publish configuration files
         $this->publishes([
             __DIR__ . '/../Config/Resourceservice.php' => config_path('resourcebuilder.php'),
             __DIR__ . '/../Config/responsebuilder.php' => config_path('responsebuilder.php'),
         ], 'config');
 
-        // THIS is the key change — directly register renderable on Laravel's exception handler
-        app('Illuminate\Contracts\Debug\ExceptionHandler')->renderable(function (Throwable $ex, $request) {
-            return ExceptionHandlerHelper::render($request, $ex);
+        // Hook into Laravel's core exception handler
+        $this->app->resolving(ExceptionHandlerContract::class, function ($handler) {
+            if (method_exists($handler, 'renderable')) {
+                $handler->renderable(function (Throwable $ex, $request) {
+                    return ExceptionHandlerHelper::render($request, $ex);
+                });
+            }
         });
     }
 }
