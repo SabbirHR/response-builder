@@ -69,6 +69,14 @@ class ResourceService implements ResourceServiceInterface
             $query = $this->applyFuzzySearch($query, $this->request->input('search'));
         }
 
+        // Apply date range filter dynamically and today 
+        [$from, $to, $col] = [$this->request->input('from_date'), $this->request->input('to_date'), $this->request->input('date_column', 'created_at')];
+        $validCol = Schema::hasColumn($this->table_name, $col) ? $col : 'created_at';
+        $query->when(
+            $from || $to,
+            fn($q) => $q->when($from, fn($q) => $q->whereDate($validCol, '>=', $from))->when($to, fn($q) => $q->whereDate($validCol, '<=', $to))
+        );
+
         $perPage = $this->request->per_page == -1
             ? $this->model->count()
             : ($this->request->per_page ?? 10);
