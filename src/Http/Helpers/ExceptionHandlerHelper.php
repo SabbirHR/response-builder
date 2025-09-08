@@ -3,16 +3,33 @@
 namespace Sabbir\ResponseBuilder\Http\Helpers;
 
 use Illuminate\Http\Request;
-use Throwable;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use MarcinOrlowski\ResponseBuilder\ExceptionHandlers\DefaultExceptionHandler;
+use Throwable;
+use Illuminate\Support\Arr;
 
 class ExceptionHandlerHelper
 {
     public static function render(Request $request, Throwable $ex): JsonResponse
     {
+        // Handle ValidationException specifically
+        if ($ex instanceof \Illuminate\Validation\ValidationException) {
+            $errors = $ex->errors();
+            $first = Arr::first($errors)[0] ?? 'Validation error';
+            $count = max(count($errors) - 1, 0);
+            $summary = $count ? "$first (and $count more error" . ($count > 1 ? 's' : '') . ")" : $first;
+
+            return response()->json([
+                'success' => false,
+                'code'    => 422,
+                'locale'  => config('responsebuilder.locale', 'en'),
+                'message' => $summary,
+                'data'    => ['messages' => $errors],
+            ], 422);
+        }
+
         $handlers = config('responsebuilder.exception_handler', []);
 
         // Ensure default handler exists
