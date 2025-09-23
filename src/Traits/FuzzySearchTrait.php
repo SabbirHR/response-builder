@@ -11,7 +11,8 @@ trait FuzzySearchTrait
         $columns = property_exists($this->model, 'searchable_attributes')
             ? $this->model->searchable_attributes : [];
 
-        $searchTerm = '%' . $term . '%';
+        $rawTerm = (substr($term, 0, 1) === '0') ? substr($term, 1) : $term;
+        $searchTerm = '%' . strtolower($rawTerm) . '%';
         $eloquentBuilder = $query->getEloquentBuilder();
 
         $eloquentBuilder->where(function ($q) use ($columns, $searchTerm) {
