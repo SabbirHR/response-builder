@@ -76,6 +76,11 @@ class ResourceService implements ResourceServiceInterface
             $from || $to,
             fn($q) => $q->when($from, fn($q) => $q->whereDate($validCol, '>=', $from))->when($to, fn($q) => $q->whereDate($validCol, '<=', $to))
         );
+        
+        // ✅ Exact filters optimized for big data  and apply any model this way "public $exactFilters = ['approval_status'];"
+        if (!empty($this->model->exactFilters) && $filters = array_filter(array_map(fn($f) => $this->request->filled("filter.$f") ? [$f => $this->request->input("filter.$f")] : null, $this->model->exactFilters))) {
+            $query->where(array_merge(...$filters));
+        }
 
         $perPage = $this->request->per_page == -1
             ? $this->model->count()
