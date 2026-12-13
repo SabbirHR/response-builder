@@ -83,8 +83,8 @@ class ResourceService implements ResourceServiceInterface
         }
 
         $perPage = $this->request->per_page == -1
-            ? $this->model->count()
-            : ($this->request->per_page ?? 10);
+            ? max($this->model->count(), 1)
+            : ($this->request->per_page ?? config('resourcebuilder.default_per_page', 10));
 
         $data = $query->paginate($perPage);
 
