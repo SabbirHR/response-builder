@@ -1,5 +1,8 @@
 # response-builder
 
+[![tests](https://github.com/SabbirHR/response-builder/actions/workflows/tests.yml/badge.svg)](https://github.com/SabbirHR/response-builder/actions/workflows/tests.yml)
+[![Packagist](https://img.shields.io/packagist/v/sabbirhr/response-builder)](https://packagist.org/packages/sabbirhr/response-builder)
+
 Laravel API resource service that gives every endpoint a consistent JSON response
 envelope, fluent setters for messages and status codes, pagination, fuzzy search,
 date-range filters and exact filters — all through one `ResourceService`.
